@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>展柜环境监测哨兵 · 一页方案说明</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #e8edf3;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #16213a;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 16px auto;
+    padding: 7mm 9mm 6mm;
+    background: #fff;
+    box-shadow: 0 6px 28px rgba(20,35,70,.18);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .hdr {
+    background: #1e3a8a;
+    color: #fff;
+    border-radius: 8px;
+    padding: 9px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .hdr h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: .5px; }
+  .hdr .sub { font-size: 11px; opacity: .9; margin-top: 3px; }
+  .hdr .meta { text-align: right; font-size: 11px; line-height: 1.7; opacity: .95; }
+  .strip {
+    background: #eff6ff;
+    border-left: 4px solid #2563eb;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .strip b { color: #1d4ed8; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .card {
+    border: 1px solid #d6deea;
+    border-radius: 7px;
+    padding: 7px 10px;
+    background: #fcfdff;
+  }
+  .card h2 {
+    margin: 0 0 6px;
+    font-size: 12.5px;
+    color: #1e3a8a;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card h2 .n {
+    background: #1e3a8a; color: #fff; border-radius: 4px;
+    width: 17px; height: 17px; font-size: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  th, td { border: 1px solid #dbe3ef; padding: 4px 6px; text-align: left; line-height: 1.45; }
+  th { background: #eef2f9; color: #334155; font-weight: 600; }
+  .ph {
+    border: 2px dashed #94a3b8;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 11px;
+    text-align: center;
+    padding: 10px 8px;
+    line-height: 1.6;
+  }
+  .ph .cam { font-size: 15px; color: #475569; display: block; margin-bottom: 2px; }
+  code {
+    display: block;
+    background: #0f172a; color: #e2e8f0;
+    border-radius: 5px; padding: 7px 9px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 9.5px; line-height: 1.55;
+    word-break: break-all;
+  }
+  .note { font-size: 10px; color: #64748b; margin-top: 4px; line-height: 1.5; }
+  .flow { background: #fff; }
+  .flow svg { display: block; width: 100%; height: auto; max-height: 210px; }
+  .foot { text-align: center; font-size: 10px; color: #94a3b8; margin-top: 2px; }
+  .kw { color: #93c5fd; }
+  @media print {
+    body { background: #fff; }
+    .page { margin: 0; box-shadow: none; width: 210mm; min-height: 297mm; padding: 9mm 10mm; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hdr">
+    <div>
+      <h1>展柜环境监测哨兵</h1>
+      <div class="sub">文物 / 书画展柜微环境监测 · 读得到 · 看得见 · 按得动 · 传得上</div>
+    </div>
+    <div class="meta">
+      物联网实时操作系统（LiteOS）与星闪开发板实践<br>
+      期末小项目 · 第 __ 组 · 成员：________________
+    </div>
+  </div>
+
+  <div class="strip">
+    <b>场景一句话：</b>展柜里放一块屏，管理员随时看温湿度；按键切换指示灯红 / 绿，湿度超 65% 自动强制红灯告警；数据每秒上云留痕，云端还能远程控制蜂鸣器，方便文物保管追溯与异常提醒。
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2><span class="n">1</span>接线思路（以实际开发板为准）</h2>
+      <table>
+        <tr><th style="width:66px">模块</th><th>信号 / 引脚</th><th>要点</th></tr>
+        <tr><td>AHT20 温湿度</td><td>I2C1：SCL=GPIO15、SDA=GPIO16，地址 0x38，400kHz</td><td>先串口验证读数</td></tr>
+        <tr><td>OLED SSD1306</td><td>与 AHT20 共用 I2C1 总线</td><td>先确认屏幕点亮</td></tr>
+        <tr><td>RGB 灯 SK6812</td><td>GPIO05，单总线 GRB 时序</td><td>核心板自带</td></tr>
+        <tr><td>USER 按键</td><td>GPIO13，输入、内部上拉</td><td>边沿触发不连切</td></tr>
+        <tr><td>蜂鸣器</td><td>GPIO9，PWM 通道1 / 分组1</td><td>约 1kHz</td></tr>
+        <tr><td>WiFi</td><td>手机热点 SSID：iPhone / 密码：123456789</td><td>热点须与代码一致</td></tr>
+      </table>
+      <div class="note">接线照片贴此处（通电、屏幕有数、按键可控灯）。</div>
+    </div>
+    <div class="card">
+      <h2><span class="n">2</span>云端配置（华为云 IoTDA）</h2>
+      <table>
+        <tr><th style="width:66px">项目</th><th>值</th></tr>
+        <tr><td>接入地址</td><td>tcp://624a82a0b0.st1.iotda-device.cn-north-4.myhuaweicloud.com</td></tr>
+        <tr><td>设备 ID</td><td>6b1a690d7f2e6c302fb58467_147852369</td></tr>
+        <tr><td>鉴权</td><td>username=设备ID，password=设备密钥</td></tr>
+        <tr><td>上报 topic</td><td>$oc/devices/{device_id}/sys/properties/report</td></tr>
+        <tr><td>命令 topic</td><td>$oc/devices/{device_id}/sys/commands/#</td></tr>
+        <tr><td>命令响应</td><td>.../sys/commands/response/request_id={id}</td></tr>
+      </table>
+      <div class="note">控制台下发命令 Beep，参数 beep = 全大写 ON / OFF。收到命令设备会回一条同名响应。</div>
+    </div>
+  </div>
+
+  <div class="card flow">
+    <h2><span class="n">3</span>主程序流程（双任务 + 队列，非阻塞）</h2>
+    <svg viewBox="0 0 560 230" xmlns="http://www.w3.org/2000/svg" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M1 1L9 5L1 9" fill="none" stroke="#334155" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <style>
+          .fb{fill:#fff;stroke:#334155;stroke-width:1.4}
+          .fi{fill:#eff6ff;stroke:#1d4ed8;stroke-width:1.4}
+          .fd{fill:#fffbeb;stroke:#b45309;stroke-width:1.4}
+          .fg{fill:#f0fdf4;stroke:#15803d;stroke-width:1.4}
+          .fp{fill:#faf5ff;stroke:#7e22ce;stroke-width:1.4}
+          .fw{fill:#fef2f2;stroke:#dc2626;stroke-width:1.4}
+          .fl{fill:#f8fafc;stroke:#94a3b8;stroke-width:1.4;stroke-dasharray:6 4}
+          .ft{font-size:11px;fill:#0f172a}
+          .fs{font-size:9.5px;fill:#475569}
+          .far{stroke:#334155;stroke-width:1.4;fill:none;marker-end:url(#a2)}
+          .fard{stroke:#334155;stroke-width:1.4;fill:none;stroke-dasharray:5 3;marker-end:url(#a2)}
+        </style>
+      </defs>
+      <rect x="8" y="6" width="96" height="28" rx="14" class="fg"/>
+      <text x="56" y="24" text-anchor="middle" class="ft">上电 · app_run</text>
+      <line x1="104" y1="20" x2="126" y2="20" class="far"/>
+      <rect x="126" y="6" width="200" height="28" rx="6" class="fi"/>
+      <text x="226" y="24" text-anchor="middle" class="ft">建消息队列 → 创建两个任务</text>
+      <line x1="226" y1="34" x2="226" y2="52" class="far"/>
+
+      <!-- 两个任务并列 -->
+      <rect x="8" y="52" width="264" height="128" rx="10" class="fl"/>
+      <text x="18" y="68" class="fs">任务 A · 环境任务（20ms 轮询）</text>
+      <rect x="20" y="74" width="108" height="34" rx="6" class="fb"/>
+      <text x="74" y="90" text-anchor="middle" class="ft">按键扫描 + 灯</text>
+      <text x="74" y="103" text-anchor="middle" class="fs">事件触发发灯</text>
+      <rect x="148" y="74" width="112" height="34" rx="6" class="fb"/>
+      <text x="204" y="90" text-anchor="middle" class="ft">读 AHT20</text>
+      <text x="204" y="103" text-anchor="middle" class="fs">每秒一次</text>
+      <line x1="204" y1="108" x2="204" y2="122" class="far"/>
+      <rect x="148" y="122" width="112" height="34" rx="6" class="fp"/>
+      <text x="204" y="138" text-anchor="middle" class="ft">OLED 刷新 + 写队列</text>
+      <text x="204" y="151" text-anchor="middle" class="fs">非阻塞，满则丢</text>
+      <text x="74" y="140" text-anchor="middle" class="fs">湿度&gt;65 → 强制红</text>
+
+      <rect x="288" y="52" width="264" height="128" rx="10" class="fl"/>
+      <text x="298" y="68" class="fs">任务 B · MQTT 任务（阻塞读队列）</text>
+      <rect x="300" y="74" width="112" height="34" rx="6" class="fb"/>
+      <text x="356" y="90" text-anchor="middle" class="ft">连 WiFi + IoTDA</text>
+      <text x="356" y="103" text-anchor="middle" class="fs">订阅命令 topic</text>
+      <polygon points="480,74 520,91 480,108 440,91" class="fd"/>
+      <text x="480" y="95" text-anchor="middle" class="ft">队列消息?</text>
+      <line x1="440" y1="91" x2="428" y2="91" class="far"/>
+      <rect x="300" y="122" width="112" height="34" rx="6" class="fg"/>
+      <text x="356" y="132" text-anchor="middle" class="ft">上报属性</text>
+      <text x="356" y="147" text-anchor="middle" class="fs">payload 每秒一条</text>
+      <rect x="428" y="122" width="124" height="34" rx="6" class="fp"/>
+      <text x="490" y="132" text-anchor="middle" class="ft">命令→控蜂鸣器</text>
+      <text x="490" y="147" text-anchor="middle" class="fs">并回 command 响应</text>
+
+      <!-- 队列连接 -->
+      <line x1="260" y1="139" x2="300" y2="139" class="fard"/>
+      <text x="280" y="135" text-anchor="middle" class="fs">队列</text>
+
+      <rect x="8" y="192" width="544" height="30" rx="6" class="fw"/>
+      <text x="18" y="211" class="ft" fill="#b91c1c">铁律：写队列用非阻塞（满则丢）、灯只在颜色变化时发一次 —— 卡住都源于"死等"和"周期重发占总线"</text>
+    </svg>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2><span class="n">4</span>云端报文 + 演示三件事</h2>
+      <code>{<span class="kw">"services"</span>:[{<span class="kw">"service_id"</span>:<span class="kw">"environment"</span>,<br><span class="kw">"properties"</span>:{<span class="kw">"temperature"</span>:26.5,<span class="kw">"humi"</span>:58.2}}]}</code>
+      <div class="note">
+        ① 手捂 / 哈气传感器 → 屏幕数字当场变；② 按一下灯变绿、再按变红，湿度&gt;65% 强制红且按键切不动；③ 控制台下发 Beep ON/OFF → 蜂鸣器响 / 停、命令状态成功。
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="n">5</span>四人分工 · 讲解四问</h2>
+      <table>
+        <tr><th style="width:52px">成员</th><th>负责</th><th>主讲那一问</th></tr>
+        <tr><td>成员1</td><td>AHT20 采集 · 校准</td><td>数据怎么出来的</td></tr>
+        <tr><td>成员2</td><td>OLED 驱动 · 刷新</td><td>怎么显示到屏幕</td></tr>
+        <tr><td>成员3</td><td>按键消抖 · LED · 湿度告警</td><td>按键怎么控制灯</td></tr>
+        <tr><td>成员4</td><td>WiFi · MQTT · 命令 · 蜂鸣器</td><td>数据怎么传云端</td></tr>
+      </table>
+      <div class="note">每人只讲自己改过的那几行代码；5 分钟全组都要上场，不允许一人从头讲到尾。</div>
+    </div>
+  </div>
+
+  <div class="foot">物联网期末项目 · 一页方案说明 · 现场演示对着传感器哈气，让数值当场变化</div>
+
+</div>
+</body>
+</html>
