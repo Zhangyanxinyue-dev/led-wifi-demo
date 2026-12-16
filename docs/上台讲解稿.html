@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>展柜环境监测哨兵 · 5分钟上台讲解稿</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #e8edf3;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #16213a;
+    line-height: 1.7;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    width: 210mm;
+    margin: 16px auto;
+    padding: 10mm 12mm;
+    background: #fff;
+    box-shadow: 0 6px 28px rgba(20,35,70,.18);
+  }
+  .hdr {
+    background: #1e3a8a; color: #fff; border-radius: 8px;
+    padding: 12px 18px; margin-bottom: 12px;
+  }
+  .hdr h1 { margin: 0 0 3px; font-size: 20px; }
+  .hdr .sub { font-size: 12px; opacity: .9; }
+  .rule {
+    background: #fff7ed; border: 1px solid #fed7aa; border-left: 4px solid #ea580c;
+    border-radius: 6px; padding: 8px 14px; font-size: 12px; margin-bottom: 14px;
+  }
+  .rule b { color: #c2410c; }
+  .slot {
+    border: 1px solid #d6deea; border-radius: 9px;
+    padding: 12px 16px; margin-bottom: 14px; page-break-inside: avoid;
+  }
+  .slot .top {
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 2px solid #eef2f9; padding-bottom: 7px; margin-bottom: 9px;
+  }
+  .slot .who {
+    background: #1e3a8a; color: #fff; border-radius: 6px;
+    font-size: 13px; font-weight: 700; padding: 4px 12px; white-space: nowrap;
+  }
+  .slot .q { font-size: 14px; font-weight: 700; color: #1d4ed8; }
+  .slot .t { margin-left: auto; font-size: 11px; color: #94a3b8; white-space: nowrap; }
+  .say {
+    font-size: 12.5px; color: #1f2937; margin: 6px 0 9px;
+    background: #f8fafc; border-radius: 6px; padding: 8px 12px;
+    border-left: 3px solid #94a3b8;
+  }
+  .say .lead { color: #0f172a; font-weight: 600; }
+  .lbl { font-size: 11px; color: #64748b; font-weight: 600; margin: 8px 0 3px; }
+  .path { font-size: 10.5px; color: #64748b; font-family: Consolas, monospace; }
+  pre {
+    background: #0f172a; color: #e2e8f0; border-radius: 6px;
+    padding: 9px 12px; margin: 3px 0 0; overflow-x: auto;
+    font-family: Consolas, Monaco, monospace; font-size: 10.5px; line-height: 1.6;
+  }
+  .k { color: #93c5fd; } .c { color: #86efac; } .cm { color: #94a3b8; }
+  .demo { font-size: 11.5px; color: #166534; background: #f0fdf4; border-radius: 6px; padding: 6px 12px; margin-top: 8px; }
+  .demo b { color: #15803d; }
+  .foot { text-align: center; font-size: 10.5px; color: #94a3b8; margin-top: 6px; }
+  @media print {
+    body { background: #fff; }
+    .page { margin: 0; box-shadow: none; width: auto; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hdr">
+    <h1>展柜环境监测哨兵 · 上台讲解稿（5 分钟）</h1>
+    <div class="sub">四人分工，每人只讲自己负责、自己改过的那几行代码 · 配合现场演示三件事</div>
+  </div>
+
+  <div class="rule">
+    <b>开场（成员1，约 20 秒）：</b>“老师同学好，我们做的是展柜环境监测哨兵，能读温湿度、屏幕显示、按键控灯、湿度超标红灯告警、数据上云、云端还能控制蜂鸣器。下面四个人各讲自己负责的一块。” —— 然后四人依次接上，每人约 1 分钟。
+  </div>
+
+  <!-- 成员1 -->
+  <div class="slot">
+    <div class="top">
+      <span class="who">成员 1</span>
+      <span class="q">① 数据怎么出来的？</span>
+      <span class="t">约 1 分钟</span>
+    </div>
+    <div class="say">
+      <span class="lead">讲解词：</span>“数据来自 AHT20 温湿度传感器，走 I2C1 总线，SCL 接 GPIO15、SDA 接 GPIO16，器件地址 0x38，速率 400k。上电先校准，校准成功才开始读。我改的地方是：把读数存进一个全局湿度变量，让灯的逻辑也能拿到当前湿度——这是后面湿度超标强制红灯的关键。”（示意：手捂传感器，屏幕数字当场上升）
+    </div>
+    <div class="lbl">改过的代码 · environment/aht20_test.c</div>
+    <div class="path">初始化 I2C + 校准（aht20_init）</div>
+<pre>app_i2c_init_pin();  <span class="cm">// SCL=15, SDA=16, mode2</span>
+errcode_t ret = uapi_i2c_master_init(1, 400000, 0);
+ssd1306_init();
+<span class="k">while</span> (aht20_calibrate() != 0) {   <span class="cm">// 校准成功才往下走</span>
+    printf(<span class="c">"AHT20 sensor init failed!\r\n"</span>);
+    osal_mdelay(100);
+}</pre>
+    <div class="path" style="margin-top:6px">读数 + 新增全局湿度（aht20_test_task）</div>
+<pre>retval = aht20_get_measure_result(&amp;msg-&gt;temperature, &amp;msg-&gt;humidity);
+<span class="k">g_humi_value</span> = msg-&gt;humidity;   <span class="cm">// ← 我加的：传给按键灯逻辑判湿度>65</span></pre>
+    <div class="demo"><b>现场演示：</b>手指捂住 AHT20 几秒，温度湿度数字明显上升，说明数据真实采集、不是写死的。</div>
+  </div>
+
+  <!-- 成员2 -->
+  <div class="slot">
+    <div class="top">
+      <span class="who">成员 2</span>
+      <span class="q">② 怎么显示到屏幕上？</span>
+      <span class="t">约 1 分钟</span>
+    </div>
+    <div class="say">
+      <span class="lead">讲解词：</span>“屏幕是 SSD1306 OLED，和温湿度共用 I2C1。我负责把读到的数显示出来：先用汉字字模画出‘温度、湿度’四个字，再把浮点温度湿度格式化成字符串，画到指定坐标，最后统一刷新。注意这里用的是 sprintf 格式化到内存、不是 printf 打串口——因为这个 SDK 的串口 printf 不支持 %f 浮点格式，用错会卡死。”（示意：屏幕两行数字随传感器变化）
+    </div>
+    <div class="lbl">改过的代码 · environment/aht20_test.c</div>
+    <div class="path">画汉字 + 格式化 + 刷新（aht20_test_task）</div>
+<pre>temp_hum_chinese();   <span class="cm">// 用 16x16 字模画"温度/湿度"</span>
+ssd1306_set_cursor(32, 8);
+<span class="k">int</span> ret = sprintf(g_templine, <span class="c">": %.2f"</span>, msg-&gt;temperature);
+ssd1306_draw_string(g_templine, g_font_7x10, WHITE);
+ret = sprintf(g_humiline, <span class="c">": %.2f"</span>, msg-&gt;humidity);
+ssd1306_set_cursor(32, 40);
+ssd1306_draw_string(g_humiline, g_font_7x10, WHITE);
+<span class="k">ssd1306_update_screen</span>();   <span class="cm">// 统一刷新，避免闪屏</span></pre>
+    <div class="demo"><b>现场演示：</b>指着屏幕读数，和串口打印的 temperature / humidity 对比，两者一致。</div>
+  </div>
+
+  <!-- 成员3 -->
+  <div class="slot">
+    <div class="top">
+      <span class="who">成员 3</span>
+      <span class="q">③ 按键怎么控制灯？</span>
+      <span class="t">约 1 分钟</span>
+    </div>
+    <div class="say">
+      <span class="lead">讲解词：</span>“灯是核心板 GPIO05 上的 SK6812，按键是 GPIO13。按一下绿、再按一下红，初始红；湿度超过 65% 强制红、按键切不动，降回来恢复。这里有我改的三个关键点，都是踩坑改出来的：
+      第一，按键用‘松开→按下’的边沿触发，按住不放不会连切；
+      第二，灯只在颜色真的变化时才发一次，绝不定时重发——定时重发会长时间占住总线，一连上云就被 WiFi 抢资源把任务饿死，屏幕和上报全停；
+      第三，最隐蔽的一个：底层延时函数 uapi_tcxo_delay_count 的真实参数是 64 位，官方例程照抄写成了 16 位，编译能过但调用约定错、高 32 位寄存器残留随机值，导致一按键就死循环卡死。我把它改成 64 位声明后就好了。”（示意：按键切色 + 哈气强制红）
+    </div>
+    <div class="lbl">改过的代码 · environment/aht20_test.c</div>
+    <div class="path">① ABI 签名修正（延时函数声明）</div>
+<pre><span class="cm">// 原来照抄官方例程: extern ...delay_count(uint16_t) → 一按键就卡死</span>
+<span class="k">extern</span> errcode_t uapi_tcxo_delay_count(<span class="k">uint64_t</span> ticks_delay);  <span class="cm">// ← 改成与 SDK 真实定义一致</span></pre>
+    <div class="path" style="margin-top:6px">② 边沿触发 + ③ 只在颜色变化时发一次 + 湿度优先</div>
+<pre><span class="k">if</span> ((key == 0) &amp;&amp; (s_last_key == 1))        <span class="cm">// 松开→按下瞬间，按住不连切</span>
+    g_led_green = !g_led_green;
+s_last_key = key;
+alarm = (g_humi_value &gt; <span class="k">65.0f</span>) ? 1 : 0;          <span class="cm">// 湿度>65% 强制红</span>
+want_red = alarm ? 1 : (g_led_green ? 0 : 1);
+<span class="k">if</span> (want_red != s_last_sent) {                <span class="cm">// ← 只在目标颜色变化时发一次灯</span>
+    s_last_sent = want_red;
+    <span class="k">if</span> (want_red) led_send_red(); <span class="k">else</span> led_send_green();
+}</pre>
+    <div class="demo"><b>现场演示：</b>按一下灯变绿、再按变红；对传感器哈气使湿度超标，灯强制变红且按按键切不动；松开降回后恢复。</div>
+  </div>
+
+  <!-- 成员4 -->
+  <div class="slot">
+    <div class="top">
+      <span class="who">成员 4</span>
+      <span class="q">④ 数据怎么传到云端？</span>
+      <span class="t">约 1 分钟</span>
+    </div>
+    <div class="say">
+      <span class="lead">讲解词：</span>“板子连手机热点，用 MQTT 接华为云 IoTDA，设备 ID 和密钥在代码里配好。架构是两个任务加一个队列：环境任务每秒把温湿度写进队列，MQTT 任务从队列取出发到属性上报 topic，service_id 是 environment，字段 temperature 和 hum，和屏幕一致。云端下发 Beep 命令时，回调把报文拷到自己的数组里，解析出 beep 值控制蜂鸣器，还要回一条带同一个 request_id 的响应，否则控制台会报超时——这些坑我都修过。
+      四个修复点：一是报文用内嵌数组拷贝、不用野指针；二是每轮读队列前把 resize 重置，否则第二条就读失败；三是写队列改成非阻塞，队列满就丢、不把任务卡死；四是蜂鸣器 OFF 先把占空比清零再停，否则停在高电平会一直响。”（示意：控制台下发 ON/OFF）
+    </div>
+    <div class="lbl">改过的代码 · mqtt_demo.c / mqtt_demo.h / cjson / beep</div>
+    <div class="path">① 回调里拷贝报文（mqtt_demo.c msgArrved）+ ② 读队列前重置 resize（mqtt_task）</div>
+<pre>memcpy(receive_msg-&gt;receive_payload, message-&gt;payload, copy_len);
+receive_msg-&gt;receive_payload[copy_len] = <span class="c">'\0'</span>;   <span class="cm">// 不用野指针</span>
+
+<span class="k">while</span> (1) {
+    resize = MSG_MAX_LEN;   <span class="cm">// ← 每轮重置，read_copy 会改写它</span>
+    osal_msg_queue_read_copy(g_msg_queue, report_msg, &amp;resize, OSAL_WAIT_FOREVER);</pre>
+    <div class="path" style="margin-top:6px">③ 非阻塞写队列（环境任务）</div>
+<pre>osal_msg_queue_write_copy(g_msg_queue, mqtt_msg, <span class="k">sizeof</span>(MQTT_msg), <span class="k">OSAL_MSGQ_NO_WAIT</span>); <span class="cm">// 满则丢，不卡死</span></pre>
+    <div class="path" style="margin-top:6px">④ 蜂鸣器 OFF 先清零占空比（beep/pwm_demo.c）+ 回命令响应</div>
+<pre><span class="k">case</span> <span class="c">"OFF"</span>:
+    uapi_pwm_update_cfg(PWM_CHANNEL, &amp;g_pwm_off_cfg); <span class="cm">// 高电平=0, 恒低</span>
+    uapi_pwm_start_group(PWM_GROUP_ID); osal_msleep(2);
+    uapi_pwm_stop_group(PWM_GROUP_ID);              <span class="cm">// 再停, 不再常响</span>
+<span class="cm">// 处理完命令回响应, 控制台状态变成功:</span>
+mqtt_publish_command_response();  <span class="cm">// topic 带同一个 request_id</span></pre>
+    <div class="demo"><b>现场演示：</b>打开华为云设备控制台，看到属性数据每秒刷新、与屏幕一致；下发 Beep ON 蜂鸣器响、OFF 停，命令状态显示“成功”。</div>
+  </div>
+
+  <div class="rule" style="background:#eff6ff;border-color:#bfdbfe;border-left-color:#2563eb">
+    <b>收尾（成员4，约 15 秒）：</b>“以上就是我们四个人各自负责的部分，数据读得出、屏上看得见、按键按得动、云端传得上，谢谢老师。” —— 全组一起鞠躬，演示结束。
+  </div>
+
+  <div class="foot">物联网期末项目 · 上台讲解稿 · 讲的重点是“自己改过的那几行代码”，边讲边对着板子演示</div>
+
+</div>
+</body>
+</html>
